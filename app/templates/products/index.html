@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>🏷️ Gestion des Produits</h1>
+  {% if current_user.role.value in ['admin', 'gerant'] %}
+    <a class="button" href="{{ url_for('products.create') }}">✨ Nouveau Produit</a>
+  {% endif %}
+</section>
+
+<section class="card" style="margin-bottom: 2rem; padding: 1rem;">
+  <form method="get" class="toolbar" style="max-width: 100%; margin: 0;">
+    <div style="position: relative; flex: 1;">
+      <span style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); opacity: 0.5;">🔍</span>
+      <input type="search" name="q" placeholder="Rechercher par nom..." value="{{ request.args.get('q', '') }}" style="padding-left: 2.5rem;">
+    </div>
+    <button type="submit" style="min-width: 120px;">Filtrer</button>
+  </form>
+</section>
+
+{% for category, products in produits_by_category %}
+  <section class="category-section">
+    <div class="category-head">
+      <h2>📦 {{ category }}</h2>
+      {% if current_user.role.value in ['admin', 'gerant'] %}
+        <a class="button" href="{{ url_for('products.create', category=category) }}" style="background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: var(--muted); padding: 0.5rem 1rem; font-size: 0.75rem;">⚡ Ajouter dans {{ category }}</a>
+      {% endif %}
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Produit</th>
+          <th>Prix (DH)</th>
+          <th style="text-align: center;">Disponibilité</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if products %}
+          {% for produit in products %}
+            <tr>
+              <td style="font-weight: 600;">{{ produit.nom_produit }}</td>
+              <td style="font-family: monospace; font-size: 1rem;">{{ "%.2f"|format(produit.prix_vente) }}</td>
+              <td style="text-align: center;">
+                {% if produit.disponibilite %}
+                  <span style="color: var(--ok); background: rgba(16, 185, 129, 0.1); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem;">En stock</span>
+                {% else %}
+                  <span style="color: var(--danger); background: rgba(244, 63, 94, 0.1); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem;">Rupture</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="inline" style="justify-content: flex-end;">
+                  {% if current_user.role.value in ['admin', 'gerant'] %}
+                    <a href="{{ url_for('products.edit', product_id=produit.id_produit) }}" class="button" style="background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: #fff; padding: 0.4rem 0.8rem; font-size: 0.75rem;" title="Modifier">
+                      📝 <span style="margin-left: 4px;">Modifier</span>
+                    </a>
+                    <form method="post" action="{{ url_for('products.delete', product_id=produit.id_produit) }}" onsubmit="return confirm('Supprimer ce produit ?');">
+                      <button type="submit" class="danger" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;" title="Supprimer">
+                        🗑️
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="4" class="muted" style="text-align: center; padding: 2rem;">Aucun produit trouvé dans cette catégorie.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </section>
+{% endfor %}
+{% endblock %}

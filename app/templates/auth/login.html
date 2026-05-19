@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display: flex; align-items: center; justify-content: center; min-height: 60vh;">
+  <section class="auth-panel" style="margin: 0; width: 100%; max-width: 400px;">
+    <header style="text-align: center; margin-bottom: 2rem;">
+      <h1 class="brand" style="font-size: 2.5rem; margin-bottom: 0.5rem;">Patisserie Pro</h1>
+      <p class="muted">Connectez-vous pour gérer votre caisse</p>
+    </header>
+    <form method="post" class="form" style="background: transparent; border: none; padding: 0; box-shadow: none; backdrop-filter: none;">
+      <label>Email
+        <input type="email" name="email" placeholder="votre@email.com" required autofocus>
+      </label>
+      <label>Mot de passe
+        <input type="password" name="password" placeholder="••••••••" required>
+      </label>
+      <button type="submit" style="width: 100%; margin-top: 1rem; padding: 0.875rem;">Se connecter</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

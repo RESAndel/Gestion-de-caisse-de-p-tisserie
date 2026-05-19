@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>Nouvelle vente</h1>
+</section>
+<form method="post" class="form">
+  <label>Date de vente
+    <input name="date_vente" type="date" required value="{{ sale_date_value }}">
+  </label>
+  <h2>Produits</h2>
+  <div id="lines">
+    <div class="row">
+      <select name="id_produit" required>
+        <option value="">Produit</option>
+        {% for produit in produits %}
+          <option value="{{ produit.id_produit }}" data-price="{{ "%.2f"|format(produit.prix_vente) }}">{{ produit.nom_produit }} · {{ "%.2f"|format(produit.prix_vente) }}</option>
+        {% endfor %}
+      </select>
+      <input name="quantite" type="number" min="1" value="1" required>
+      <output class="line-total">0.00</output>
+    </div>
+  </div>
+  <button type="button" onclick="addLine()">Ajouter une ligne</button>
+
+  <section class="sale-summary" aria-live="polite">
+    <span>Total vente</span>
+    <strong id="sale-total">0.00</strong>
+  </section>
+
+  <h2>Paiements</h2>
+  <div id="payments">
+    <div class="row">
+      <select name="mode" required>
+        {% for mode in modes %}
+          <option value="{{ mode.value }}">{{ mode.value }}</option>
+        {% endfor %}
+      </select>
+      <input name="montant_recu" type="number" min="0" step="0.01" placeholder="Montant recu" required>
+    </div>
+  </div>
+  <button type="button" onclick="addPayment()">Ajouter un paiement</button>
+  <section class="sale-summary payment-summary" aria-live="polite">
+    <span>Montant recu</span>
+    <strong id="received-total">0.00</strong>
+    <span id="payment-balance-label">Reste a payer</span>
+    <strong id="payment-balance">0.00</strong>
+  </section>
+  <p id="change-message" class="muted" aria-live="polite"></p>
+  <button type="submit">Enregistrer la vente</button>
+</form>
+<script>
+function cloneInto(sourceId) {
+  const source = document.querySelector(`#${sourceId} .row`);
+  const clone = source.cloneNode(true);
+  clone.querySelectorAll('input').forEach(input => input.value = input.name === 'quantite' ? '1' : '');
+  clone.querySelectorAll('select').forEach(select => select.selectedIndex = sourceId === 'lines' ? 0 : select.selectedIndex);
+  clone.querySelectorAll('output').forEach(output => output.value = '0.00');
+  document.getElementById(sourceId).appendChild(clone);
+  updateTotals();
+}
+function addLine() { cloneInto('lines'); }
+function addPayment() { cloneInto('payments'); }
+
+function readNumber(value) {
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatMoney(value) {
+  return value.toFixed(2);
+}
+
+function updateTotals() {
+  let saleTotal = 0;
+  document.querySelectorAll('#lines .row').forEach(row => {
+    const selected = row.querySelector('select[name="id_produit"]').selectedOptions[0];
+    const price = selected ? readNumber(selected.dataset.price) : 0;
+    const quantity = Math.max(0, Math.trunc(readNumber(row.querySelector('input[name="quantite"]').value)));
+    const lineTotal = price * quantity;
+    saleTotal += lineTotal;
+    row.querySelector('.line-total').value = formatMoney(lineTotal);
+  });
+
+  let receivedTotal = 0;
+  document.querySelectorAll('input[name="montant_recu"]').forEach(input => {
+    receivedTotal += readNumber(input.value);
+  });
+
+  const balance = receivedTotal - saleTotal;
+  document.getElementById('sale-total').textContent = formatMoney(saleTotal);
+  document.getElementById('received-total').textContent = formatMoney(receivedTotal);
+  document.getElementById('payment-balance-label').textContent = balance >= 0 ? 'Monnaie' : 'Reste a payer';
+  document.getElementById('payment-balance').textContent = formatMoney(Math.abs(balance));
+  const changeMessage = document.getElementById('change-message');
+  if (balance > 0) {
+    changeMessage.textContent = `Client a paye ${formatMoney(receivedTotal)} DH pour ${formatMoney(saleTotal)} DH. Rendre ${formatMoney(balance)} DH.`;
+  } else if (balance < 0) {
+    changeMessage.textContent = `Il manque ${formatMoney(Math.abs(balance))} DH pour finaliser la vente.`;
+  } else {
+    changeMessage.textContent = `Paiement exact: ${formatMoney(saleTotal)} DH.`;
+  }
+}
+
+document.addEventListener('input', updateTotals);
+document.addEventListener('change', updateTotals);
+updateTotals();
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+﻿<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestion Caisse Patisserie</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-main">
+      <a class="brand" href="{{ url_for('main.dashboard') }}">Patisserie Pro</a>
+      {% if current_user.is_authenticated %}
+        <nav class="main-nav">
+          <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}">Dashboard</a>
+          <a href="{{ url_for('products.index') }}" class="{{ 'active' if 'products' in request.endpoint }}">Produits</a>
+          <a href="{{ url_for('sales.index') }}" class="{{ 'active' if 'sales' in request.endpoint }}">Ventes</a>
+          <a href="{{ url_for('cash.index') }}" class="{{ 'active' if 'cash' in (request.endpoint or '') }}">Caisse</a>
+          {% if current_user.role.value in ['admin', 'gerant'] %}
+            <a href="{{ url_for('reports.index') }}" class="{{ 'active' if 'reports' in request.endpoint }}">Rapports</a>
+          {% endif %}
+          {% if current_user.role.value == 'admin' %}
+            <a href="{{ url_for('users.index') }}" class="{{ 'active' if 'users' in request.endpoint }}">Utilisateurs</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </div>
+    {% if current_user.is_authenticated %}
+      <div class="userbar">
+        <span>{{ current_user.nom }} <small>({{ current_user.role.value }})</small></span>
+        <a class="button" href="{{ url_for('auth.logout') }}">Déconnexion</a>
+      </div>
+    {% endif %}
+  </header>
+  {% if current_user.is_authenticated %}
+    <section class="quickbar">
+      <a href="{{ url_for('cash.index') }}">⚡ Caisse du jour</a>
+      <a href="{{ url_for('cash.expenses') }}">📉 Depenses</a>
+      <a href="{{ url_for('sales.create') }}">✨ Nouvelle vente</a>
+    </section>
+    <button type="button" id="open-funds-popup" class="quick-funds">+ Ajouter fonds</button>
+    <dialog id="funds-popup" class="funds-popup">
+      <form method="post" action="{{ url_for('cash.add_funds') }}" class="form narrow">
+        <h2>Ajouter des fonds</h2>
+        <label>Montant
+          <input name="montant" type="number" min="0.01" step="0.01" required>
+        </label>
+        <label>Origine
+          <input name="origine" value="Ajout de fonds">
+        </label>
+        <div class="inline">
+          <button type="submit">Ajouter</button>
+          <button type="button" id="close-funds-popup">Fermer</button>
+        </div>
+      </form>
+    </dialog>
+  {% endif %}
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="messages">
+          {% for category, message in messages %}
+            <p class="message {{ category }}">{{ message }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if current_user.is_authenticated %}
+    <script>
+      const openFundsPopupBtn = document.getElementById("open-funds-popup");
+      const closeFundsPopupBtn = document.getElementById("close-funds-popup");
+      const fundsPopup = document.getElementById("funds-popup");
+
+      openFundsPopupBtn?.addEventListener("click", () => fundsPopup?.showModal());
+      closeFundsPopupBtn?.addEventListener("click", () => fundsPopup?.close());
+    </script>
+  {% endif %}
+</body>
+</html>

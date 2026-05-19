@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>📑 Historique des Ventes</h1>
+  <a class="button" href="{{ url_for('sales.create') }}">✨ Nouvelle vente</a>
+</section>
+
+<table>
+  <thead>
+    <tr>
+      <th>Ticket</th>
+      <th>Date</th>
+      <th>Total</th>
+      <th>Payé</th>
+      <th>Rendu</th>
+      <th style="text-align: center;">Statut</th>
+      <th>👤 Caissier</th>
+      <th style="text-align: right;">Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for vente in ventes %}
+      <tr>
+        <td style="font-weight: 600;">#{{ vente.numero_ticket }}</td>
+        <td style="font-size: 0.875rem; color: var(--muted);">{{ vente.date_vente.strftime("%Y-%m-%d %H:%M") }}</td>
+        <td style="font-weight: 700;">{{ "%.2f"|format(vente.total_vente) }} DH</td>
+        <td>{{ "%.2f"|format(vente.paiements|sum(attribute='montant_recu')) }}</td>
+        <td>{{ "%.2f"|format(vente.paiements|sum(attribute='rendu_monnaie')) }}</td>
+        <td style="text-align: center;">
+          {% if vente.statut.value == 'validee' %}
+            <span style="color: var(--ok); background: rgba(16, 185, 129, 0.1); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem;">Validée</span>
+          {% else %}
+            <span style="color: var(--danger); background: rgba(244, 63, 94, 0.1); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem;">{{ vente.statut.value }}</span>
+          {% endif %}
+        </td>
+        <td>{{ vente.user.nom }}</td>
+        <td>
+          <div class="inline" style="justify-content: flex-end;">
+            {% if vente.statut.value == 'validee' and current_user.role.value in ['admin', 'gerant'] %}
+              <form method="post" action="{{ url_for('sales.cancel', sale_id=vente.id_vente) }}" class="inline" onsubmit="return confirm('Annuler cette vente ?');">
+                <input name="motif" placeholder="Motif d'annulation..." required style="min-height: 32px; padding: 4px 8px; font-size: 0.75rem; width: 140px;">
+                <button type="submit" class="danger" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;">Annuler</button>
+              </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

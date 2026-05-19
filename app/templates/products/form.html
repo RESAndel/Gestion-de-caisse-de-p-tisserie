@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ "Modifier" if produit else "Ajouter" }} un produit</h1>
+</section>
+<form method="post" class="form narrow">
+  <label>Menu patisserie
+    <select id="preset-product">
+      <option value="">Choisir un produit...</option>
+      {% for group in preset_products %}
+        <optgroup label="{{ group['category'] }}">
+          {% for item in group['items'] %}
+            <option value="{{ item.name }}" data-price="{{ item.price }}" data-category="{{ group['category'] }}">{{ item.name }} - {{ item.price }} DH</option>
+          {% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Categorie
+    <select id="categorie" name="categorie" required>
+      {% for category in categories %}
+        <option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>{{ category }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Nom
+    <input id="nom_produit" name="nom_produit" required value="{{ produit.nom_produit if produit else '' }}">
+  </label>
+  <label>Prix de vente
+    <input id="prix_vente" name="prix_vente" type="number" min="0" step="0.01" required value="{{ produit.prix_vente if produit else '' }}">
+  </label>
+  <label class="check">
+    <input name="disponibilite" type="checkbox" {% if not produit or produit.disponibilite %}checked{% endif %}>
+    Disponible
+  </label>
+  <button type="submit">Enregistrer</button>
+</form>
+<script>
+  const presetSelect = document.getElementById("preset-product");
+  const categoryInput = document.getElementById("categorie");
+  const nameInput = document.getElementById("nom_produit");
+  const priceInput = document.getElementById("prix_vente");
+
+  presetSelect?.addEventListener("change", () => {
+    const option = presetSelect.options[presetSelect.selectedIndex];
+    if (!option || !option.value) return;
+    nameInput.value = option.value;
+    priceInput.value = option.dataset.price || "";
+    if (option.dataset.category) {
+      categoryInput.value = option.dataset.category;
+    }
+  });
+</script>
+{% endblock %}

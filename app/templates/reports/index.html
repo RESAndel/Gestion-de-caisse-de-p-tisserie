@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>Rapports journaliers</h1>
+  <a class="button" href="{{ url_for('reports.export_csv') }}">Exporter CSV</a>
+</section>
+<table>
+  <thead>
+    <tr><th>Date</th><th>CA brut</th><th>Encaissements</th><th>Decaissements</th><th>Solde final</th><th>Panier moyen</th><th>Taux annulation</th></tr>
+  </thead>
+  <tbody>
+    {% for rapport in rapports %}
+      <tr>
+        <td>{{ rapport.date }}</td>
+        <td>{{ "%.2f"|format(rapport.total_ventes) }}</td>
+        <td>{{ "%.2f"|format(rapport.total_encaissements) }}</td>
+        <td>{{ "%.2f"|format(rapport.total_decaissements) }}</td>
+        <td>{{ "%.2f"|format(rapport.solde_final) }}</td>
+        <td>{{ "%.2f"|format(rapport.panier_moyen) }}</td>
+        <td>{{ "%.2f"|format(rapport.taux_annulation) }}%</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

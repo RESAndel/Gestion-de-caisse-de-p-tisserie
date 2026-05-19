@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>🏦 Gestion de la Caisse</h1>
+  <a class="button" href="{{ url_for('cash.expenses') }}" style="background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: #fff;">📉 Voir les Dépenses</a>
+</section>
+
+{% if caisse %}
+  <section class="metrics">
+    <article>
+      <span>💎 Statut</span>
+      <strong>{{ "Fermée" if caisse.statut.value == "cloturee" else "Ouverte" }}</strong>
+    </article>
+    <article>
+      <span>🏁 Solde initial</span>
+      <strong>{{ "%.2f"|format(caisse.solde_initial) }} DH</strong>
+    </article>
+    <article>
+      <span>📈 Encaissements</span>
+      <strong>{{ "%.2f"|format(totals[0]) }} DH</strong>
+    </article>
+    <article>
+      <span>📉 Decaissements</span>
+      <strong>{{ "%.2f"|format(totals[1]) }} DH</strong>
+    </article>
+    <article>
+      <span>✨ Solde actuel</span>
+      <strong>{{ "%.2f"|format(caisse.solde_final or 0) }} DH</strong>
+    </article>
+  </section>
+{% else %}
+  <section class="card flex-center" style="padding: 4rem; text-align: center;">
+    <div>
+      <p style="font-size: 3rem; margin-bottom: 1rem;">⚡</p>
+      <p class="muted">Aucune caisse ouverte pour aujourd'hui.</p>
+    </div>
+  </section>
+{% endif %}
+
+<form method="post" action="{{ url_for('cash.toggle') }}" class="floating-caisse-toggle">
+  {% if not caisse %}
+    <input type="hidden" name="solde_initial" value="0">
+  {% endif %}
+  <button type="submit" style="{{ 'background: var(--danger);' if caisse and caisse.statut.value == 'ouverte' else 'background: var(--ok);' }}">
+    {{ "🔒 Clôturer la caisse" if caisse and caisse.statut.value == "ouverte" else "🔓 Ouvrir la caisse" }}
+  </button>
+</form>
+{% endblock %}

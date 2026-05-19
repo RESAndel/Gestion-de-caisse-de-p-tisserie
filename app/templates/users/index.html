@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>Utilisateurs</h1>
+  <a class="button" href="{{ url_for('users.create') }}">Ajouter</a>
+</section>
+<table>
+  <thead><tr><th>Nom</th><th>Email</th><th>Role</th><th>Actif</th><th></th></tr></thead>
+  <tbody>
+    {% for user in users %}
+      <tr>
+        <td>{{ user.nom }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ user.role.value }}</td>
+        <td>{{ "Oui" if user.actif else "Non" }}</td>
+        <td><a href="{{ url_for('users.edit', user_id=user.id) }}">Modifier</a></td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

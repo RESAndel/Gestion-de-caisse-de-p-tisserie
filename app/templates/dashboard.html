@@ -1,0 +1,183 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>Dashboard</h1>
+</section>
+{% if metrics %}
+  <section class="metrics">
+    <article>
+      <span>💎 Solde courant</span>
+      <strong>{{ "%.2f"|format(metrics.solde_courant) }} DH</strong>
+    </article>
+    <article>
+      <span>📈 Encaissements</span>
+      <strong>{{ "%.2f"|format(metrics.encaissements) }} DH</strong>
+    </article>
+    <article>
+      <span>📉 Decaissements</span>
+      <strong>{{ "%.2f"|format(metrics.decaissements) }} DH</strong>
+    </article>
+    <article>
+      <span>🛒 Ventes</span>
+      <strong>{{ metrics.ventes_count }}</strong>
+    </article>
+    <article>
+      <span>🚫 Annulations</span>
+      <strong>{{ metrics.annulations_count }}</strong>
+    </article>
+  </section>
+
+  <section class="charts-grid">
+    <article class="chart-card">
+      <h2>📈 Ventes sur 7 jours</h2>
+      <canvas id="salesChart" height="240"></canvas>
+    </article>
+    <article class="chart-card">
+      <h2>🔮 Répartition paiements</h2>
+      <canvas id="paymentsChart" height="240"></canvas>
+      {% if not metrics.payment_values %}
+        <p class="muted" style="text-align: center; margin-top: 2rem;">Aucun paiement enregistré pour cette caisse.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <div style="margin-top: 2rem; display: flex; justify-content: space-between; align-items: center;">
+    <p class="muted">Caisse du {{ metrics.caisse.date }}</p>
+    <span class="message {{ 'success' if metrics.caisse.statut.value != 'cloturee' else 'error' }}" style="padding: 4px 12px; font-size: 0.75rem;">
+      {{ "Ouverte" if metrics.caisse.statut.value != "cloturee" else "Fermée" }}
+    </span>
+  </div>
+
+  <script>
+    const chartLabels = {{ metrics.chart_labels|tojson }};
+    const chartVentes = {{ metrics.chart_ventes|tojson }};
+    const chartAnnulations = {{ metrics.chart_annulations|tojson }};
+    const paymentLabels = {{ metrics.payment_labels|tojson }};
+    const paymentValues = {{ metrics.payment_values|tojson }};
+
+    function drawLineChart(canvasId, labels, seriesA, seriesB) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || !labels.length) return;
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.width = canvas.clientWidth * dpr;
+      const height = canvas.height = canvas.clientHeight * dpr;
+      const pad = 40 * dpr;
+      const maxVal = Math.max(...seriesA, ...seriesB, 1) * 1.1;
+      const stepX = (width - pad * 2) / Math.max(labels.length - 1, 1);
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Grid lines
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1 * dpr;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad + i * (height - pad * 2) / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(width - pad, y);
+        ctx.stroke();
+      }
+
+      function drawSeries(values, color, gradientColor) {
+        if (!values.length) return;
+        
+        // Fill gradient
+        const grad = ctx.createLinearGradient(0, pad, 0, height - pad);
+        grad.addColorStop(0, gradientColor + "44");
+        grad.addColorStop(1, gradientColor + "00");
+        
+        ctx.beginPath();
+        values.forEach((v, i) => {
+          const x = pad + i * stepX;
+          const y = height - pad - ((v / maxVal) * (height - pad * 2));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        
+        // Line
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3 * dpr;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        // Close path for fill
+        ctx.lineTo(pad + (values.length - 1) * stepX, height - pad);
+        ctx.lineTo(pad, height - pad);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      drawSeries(seriesA, "#d946ef", "#d946ef");
+      drawSeries(seriesB, "#f43f5e", "#f43f5e");
+
+      // Labels
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.font = `${10 * dpr}px Poppins`;
+      ctx.textAlign = "center";
+      labels.forEach((label, i) => {
+        const x = pad + i * stepX;
+        ctx.fillText(label, x, height - (10 * dpr));
+      });
+    }
+
+    function drawDonutChart(canvasId, labels, values) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || !values.length) return;
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.width = canvas.clientWidth * dpr;
+      const height = canvas.height = canvas.clientHeight * dpr;
+      const cx = width * 0.65;
+      const cy = height / 2;
+      const radius = Math.min(width, height) * 0.35;
+      const total = values.reduce((a, b) => a + b, 0) || 1;
+      const colors = ["#d946ef", "#a855f7", "#ec4899", "#8b5cf6", "#6366f1"];
+
+      ctx.clearRect(0, 0, width, height);
+      let start = -Math.PI / 2;
+      values.forEach((val, i) => {
+        const slice = (val / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, start, start + slice);
+        ctx.lineTo(cx, cy);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        start += slice;
+      });
+
+      // Cutout
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+
+      // Legend
+      ctx.textAlign = "left";
+      ctx.font = `${11 * dpr}px Poppins`;
+      labels.forEach((label, i) => {
+        const y = (height / 2) - (labels.length * 12 * dpr) + (i * 24 * dpr);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.beginPath();
+        ctx.roundRect(20 * dpr, y - 8 * dpr, 12 * dpr, 12 * dpr, 4 * dpr);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.fillText(label, 40 * dpr, y);
+      });
+    }
+
+    function drawCharts() {
+      drawLineChart("salesChart", chartLabels, chartVentes, chartAnnulations);
+      drawDonutChart("paymentsChart", paymentLabels, paymentValues);
+    }
+
+    window.addEventListener("resize", drawCharts);
+    drawCharts();
+  </script>
+{% else %}
+  <p>Aucune caisse creee. Ouvrez la caisse du jour pour demarrer.</p>
+{% endif %}
+{% endblock %}

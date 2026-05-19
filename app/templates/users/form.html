@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ "Modifier" if user else "Ajouter" }} un utilisateur</h1>
+</section>
+<form method="post" class="form narrow">
+  <label>Nom
+    <input name="nom" required value="{{ user.nom if user else '' }}">
+  </label>
+  <label>Email
+    <input type="email" name="email" required value="{{ user.email if user else '' }}">
+  </label>
+  <label>Role
+    <select name="role" required>
+      {% for role in roles %}
+        <option value="{{ role.value }}" {% if user and user.role == role %}selected{% endif %}>{{ role.value }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Mot de passe
+    <input type="password" name="password" {% if not user %}required{% endif %}>
+  </label>
+  <label class="check">
+    <input name="actif" type="checkbox" {% if not user or user.actif %}checked{% endif %}>
+    Actif
+  </label>
+  <button type="submit">Enregistrer</button>
+</form>
+{% endblock %}
